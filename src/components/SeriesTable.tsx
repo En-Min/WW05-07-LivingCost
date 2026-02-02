@@ -1,10 +1,14 @@
+import { Badge } from "@/components/ui/Badge";
+
 export type TableRow = {
+  seriesId: string;
   seriesLabel: string;
-  method: string;
+  method: "observed" | "estimated" | "official";
   coverage: string;
   sourceIds: string[];
   latestDate: string;
   latestValue: number;
+  valueUnit?: string;
   changeSinceStartPct: number | null;
   latestYoYPct?: number | null;
 };
@@ -16,11 +20,27 @@ function formatNumber(value: number): string {
   return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
+function formatSignedPercent(value: number): string {
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toFixed(1)}%`;
+}
+
+function methodVariant(method: TableRow["method"]): "green" | "amber" | "blue" | "zinc" {
+  switch (method) {
+    case "observed":
+      return "green";
+    case "estimated":
+      return "amber";
+    case "official":
+      return "blue";
+  }
+}
+
 export function SeriesTable(props: { rows: TableRow[]; valueUnit?: string }) {
   if (props.rows.length === 0) return null;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-black/10 bg-white dark:border-white/15 dark:bg-black">
+    <div className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm dark:border-white/15 dark:bg-black">
       <div className="border-b border-black/5 px-4 py-3 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-zinc-100">
         Details
       </div>
@@ -40,21 +60,28 @@ export function SeriesTable(props: { rows: TableRow[]; valueUnit?: string }) {
           <tbody>
             {props.rows.map((row) => (
               <tr
-                key={row.seriesLabel}
-                className="border-t border-black/5 text-zinc-800 dark:border-white/10 dark:text-zinc-100"
+                key={row.seriesId}
+                className="border-t border-black/5 text-zinc-800 hover:bg-black/[0.02] dark:border-white/10 dark:text-zinc-100 dark:hover:bg-white/[0.04]"
               >
                 <td className="px-4 py-2">{row.seriesLabel}</td>
                 <td className="px-4 py-2">
-                  {formatNumber(row.latestValue)}
-                  {props.valueUnit ? <span className="ml-1 text-zinc-500">{props.valueUnit}</span> : null}
+                  <span className="font-medium tabular-nums">{formatNumber(row.latestValue)}</span>
+                  {row.valueUnit ?? props.valueUnit ? (
+                    <span className="ml-1 text-zinc-500">{row.valueUnit ?? props.valueUnit}</span>
+                  ) : null}
                   <div className="text-xs text-zinc-500">{row.latestDate}</div>
                 </td>
                 <td className="px-4 py-2">
                   {row.changeSinceStartPct === null ? (
                     <span className="text-zinc-500">—</span>
                   ) : (
-                    <span className={row.changeSinceStartPct >= 0 ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}>
-                      {row.changeSinceStartPct.toFixed(1)}%
+                    <span
+                      className={[
+                        "tabular-nums",
+                        row.changeSinceStartPct >= 0 ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400",
+                      ].join(" ")}
+                    >
+                      {formatSignedPercent(row.changeSinceStartPct)}
                     </span>
                   )}
                 </td>
@@ -62,20 +89,23 @@ export function SeriesTable(props: { rows: TableRow[]; valueUnit?: string }) {
                   {row.latestYoYPct === undefined || row.latestYoYPct === null ? (
                     <span className="text-zinc-500">—</span>
                   ) : (
-                    <span>{row.latestYoYPct.toFixed(1)}%</span>
+                    <span className="tabular-nums">{formatSignedPercent(row.latestYoYPct)}</span>
                   )}
                 </td>
-                <td className="px-4 py-2">{row.method}</td>
-                <td className="px-4 py-2">{row.coverage}</td>
+                <td className="px-4 py-2">
+                  <Badge variant={methodVariant(row.method)} className="capitalize">
+                    {row.method}
+                  </Badge>
+                </td>
+                <td className="px-4 py-2">
+                  <span className="capitalize">{row.coverage}</span>
+                </td>
                 <td className="px-4 py-2">
                   <div className="flex flex-wrap gap-1">
                     {row.sourceIds.map((id) => (
-                      <span
-                        key={id}
-                        className="inline-flex items-center rounded-full bg-black/5 px-2 py-0.5 text-xs text-zinc-700 dark:bg-white/10 dark:text-zinc-200"
-                      >
+                      <Badge key={id} variant="zinc">
                         {id}
-                      </span>
+                      </Badge>
                     ))}
                   </div>
                 </td>
@@ -87,4 +117,3 @@ export function SeriesTable(props: { rows: TableRow[]; valueUnit?: string }) {
     </div>
   );
 }
-
