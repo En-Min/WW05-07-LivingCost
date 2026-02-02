@@ -1,4 +1,6 @@
 import type { YearMonth } from "../../src/lib/living-cost/date";
+import { createReadStream } from "node:fs";
+import readline from "node:readline";
 
 function splitCsvRow(line: string): string[] {
   const out: string[] = [];
@@ -76,3 +78,57 @@ export function extractZillowCitySeries(args: {
   throw new Error(`City not found in Zillow CSV: ${args.city}, ${args.state}`);
 }
 
+export async function extractZillowCitySeriesFromFile(args: {
+  filePath: string;
+  city: string;
+  state: string;
+}): Promise<Array<{ date: YearMonth; value: number }>> {
+  const input = createReadStream(args.filePath, { encoding: "utf-8" });
+  const rl = readline.createInterface({ input, crlfDelay: Infinity });
+
+  let header: string[] | null = null;
+  let regionNameIdx = -1;
+  let stateIdx = -1;
+  let dateColumns: Array<{ idx: number; ym: YearMonth }> = [];
+
+  for await (const line of rl) {
+    if (!line.trim()) continue;
+
+    if (!header) {
+      header = splitCsvRow(line);
+      regionNameIdx = header.indexOf("RegionName");
+      stateIdx = header.indexOf("State");
+      if (regionNameIdx === -1 || stateIdx === -1) {
+        throw new Error("Unexpected Zillow CSV header");
+      }
+
+      dateColumns = [];
+      for (let i = 0; i < header.length; i += 1) {
+        const h = header[i];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(h)) {
+          dateColumns.push({ idx: i, ym: h.slice(0, 7) as YearMonth });
+        }
+      }
+      if (dateColumns.length === 0) throw new Error("No date columns found in Zillow CSV");
+      continue;
+    }
+
+    const row = splitCsvRow(line);
+    if (row[regionNameIdx] !== args.city) continue;
+    if (row[stateIdx] !== args.state) continue;
+
+    const points: Array<{ date: YearMonth; value: number }> = [];
+    for (const col of dateColumns) {
+      const raw = (row[col.idx] ?? "").trim();
+      if (raw === "") continue;
+      const value = Number(raw);
+      if (!Number.isFinite(value)) continue;
+      points.push({ date: col.ym, value });
+    }
+    rl.close();
+    input.close();
+    return points;
+  }
+
+  throw new Error(`City not found in Zillow CSV: ${args.city}, ${args.state}`);
+}
