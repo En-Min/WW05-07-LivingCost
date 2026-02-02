@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Living Cost Explorer
+
+Compare living costs across selected cities/countries from **Jan 2015 → present** using:
+- **Real prices** (where available) and
+- **Official indices / inflation** (CPI/HICP-style), with transparent labeling (`observed` vs `estimated`).
+
+**Default view:** USD (using historical FX when applicable).
+
+## Current Coverage (v1)
+- **Locations:** Palo Alto (US), New York (US), Portland (US), Amsterdam (NL), Taipei (TW), Tokyo (JP)
+- **Items (v1):**
+  - CPI (All items) — official index (monthly where available)
+  - Housing buy (US cities) — Zillow ZHVI (observed)
+  - Housing rent (US cities) — Zillow ZORI (observed)
+
+Non‑US “real price” series for housing/food/transport are not yet wired in; the UI will show “no data” for those selections until added.
 
 ## Getting Started
 
-First, run the development server:
+Install dependencies:
+
+```bash
+npm install
+```
+
+Refresh the dataset (writes `public/data/v1.json`):
+
+```bash
+npm run data:refresh
+```
+
+Start the dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Data Sources
+- **FRED**: OECD CPI index series (US/NL/JP, monthly; index 2015=100)
+- **IMF DataMapper**: Taiwan inflation (annual; used to construct a 2015=100 index)
+- **Zillow Research public CSVs**:
+  - City ZHVI (home values)
+  - City ZORI (rent)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Raw downloads are cached under `data-cache/` (gitignored). The first refresh may download large CSVs.
 
-## Learn More
+## Hybrid Refresh Endpoint (Self-Hosting)
+There is an optional admin endpoint:
+- `POST /api/admin/refresh`
 
-To learn more about Next.js, take a look at the following resources:
+It requires:
+- env var `ADMIN_REFRESH_TOKEN`
+- request header `Authorization: Bearer <token>`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Example:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+ADMIN_REFRESH_TOKEN=devtoken npm run dev
+curl -X POST \\
+  -H 'Authorization: Bearer devtoken' \\
+  http://localhost:3000/api/admin/refresh
+```
 
-## Deploy on Vercel
+Note: writing to `public/` at runtime may not persist on some serverless platforms; prefer a scheduled job that runs `npm run data:refresh` and deploys the updated `public/data/` files.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Development
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test
+npm run lint
+npm run build
+```
