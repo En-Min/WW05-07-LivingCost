@@ -10,7 +10,11 @@ export async function fetchTextCached(args: { url: string; cacheFilePath: string
     if (!(err instanceof Error) || !("code" in err) || err.code !== "ENOENT") throw err;
   }
 
-  const resp = await fetch(args.url);
+  const resp = await fetch(args.url, {
+    headers: {
+      "user-agent": "living-cost-explorer/0.1",
+    },
+  });
   if (!resp.ok) throw new Error(`Fetch failed (${resp.status}) for ${args.url}`);
   const text = await resp.text();
 
@@ -27,7 +31,11 @@ export async function downloadFileCached(args: { url: string; cacheFilePath: str
     if (!(err instanceof Error) || !("code" in err) || err.code !== "ENOENT") throw err;
   }
 
-  const resp = await fetch(args.url);
+  const resp = await fetch(args.url, {
+    headers: {
+      "user-agent": "living-cost-explorer/0.1",
+    },
+  });
   if (!resp.ok) throw new Error(`Download failed (${resp.status}) for ${args.url}`);
   if (!resp.body) throw new Error(`Download failed (no body) for ${args.url}`);
 
@@ -36,4 +44,3 @@ export async function downloadFileCached(args: { url: string; cacheFilePath: str
 
   return args.cacheFilePath;
 }
-
