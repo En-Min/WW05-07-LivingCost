@@ -1,6 +1,7 @@
 import { createWriteStream } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
 export async function fetchTextCached(args: { url: string; cacheFilePath: string }): Promise<string> {
@@ -40,7 +41,7 @@ export async function downloadFileCached(args: { url: string; cacheFilePath: str
   if (!resp.body) throw new Error(`Download failed (no body) for ${args.url}`);
 
   await fs.mkdir(path.dirname(args.cacheFilePath), { recursive: true });
-  await pipeline(resp.body, createWriteStream(args.cacheFilePath));
+  await pipeline(Readable.fromWeb(resp.body as unknown as Parameters<typeof Readable.fromWeb>[0]), createWriteStream(args.cacheFilePath));
 
   return args.cacheFilePath;
 }

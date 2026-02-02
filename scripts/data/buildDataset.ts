@@ -27,44 +27,48 @@ function buildFixtureDataset(): Dataset {
     { ...SOURCES.imf, accessedAt },
   ];
 
-  const monthlyCpiPoints = [
+  const monthlyCpiPoints: Array<{ date: YearMonth; index: number; yoyPct: number | null }> = [
     { date: "2015-01", index: 100, yoyPct: null },
     { date: "2015-02", index: 101, yoyPct: null },
-  ] as const;
+  ];
 
-  const yearlyTwPoints = [
+  const yearlyTwPoints: Array<{ date: string; index: number; yoyPct: number | null }> = [
     { date: "2015", index: 100, yoyPct: null },
     { date: "2016", index: 101.4, yoyPct: 1.4 },
-  ] as const;
+  ];
+
+  const cpiSeries = locations.map((l): Dataset["series"][number] => {
+    if (l.id === "tw_taipei") {
+      return {
+        id: `${l.id}__cpi_all`,
+        kind: "index",
+        locationId: l.id,
+        itemId: "cpi_all",
+        method: "official",
+        currency: null,
+        unit: "index (2015=100)",
+        coverage: "country",
+        sourceIds: ["imf"],
+        points: [...yearlyTwPoints],
+      };
+    }
+
+    return {
+      id: `${l.id}__cpi_all`,
+      kind: "index",
+      locationId: l.id,
+      itemId: "cpi_all",
+      method: "official",
+      currency: null,
+      unit: "index (2015=100)",
+      coverage: "country",
+      sourceIds: ["fred"],
+      points: [...monthlyCpiPoints],
+    };
+  });
 
   const series: Dataset["series"] = [
-    ...locations.map((l) =>
-      l.id === "tw_taipei"
-        ? ({
-            id: `${l.id}__cpi_all`,
-            kind: "index",
-            locationId: l.id,
-            itemId: "cpi_all",
-            method: "official",
-            currency: null,
-            unit: "index (2015=100)",
-            coverage: "country",
-            sourceIds: ["imf"],
-            points: [...yearlyTwPoints],
-          } as const)
-        : ({
-            id: `${l.id}__cpi_all`,
-            kind: "index",
-            locationId: l.id,
-            itemId: "cpi_all",
-            method: "official",
-            currency: null,
-            unit: "index (2015=100)",
-            coverage: l.country === "US" ? "country" : "country",
-            sourceIds: ["fred"],
-            points: [...monthlyCpiPoints],
-          } as const),
-    ),
+    ...cpiSeries,
     {
       id: "us_palo_alto__housing_buy__observed",
       kind: "price",

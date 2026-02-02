@@ -15,13 +15,10 @@ async function main() {
   await fs.writeFile(path.join(outDir, "v1.json"), JSON.stringify(parsed, null, 2), "utf-8");
   await fs.writeFile(path.join(outDir, "sources.json"), JSON.stringify(parsed.sources, null, 2), "utf-8");
 
-  // eslint-disable-next-line no-console
   console.log(`Wrote ${path.join(outDir, "v1.json")}`);
 }
 
 main().catch((err) => {
-  // eslint-disable-next-line no-console
   console.error(err);
   process.exitCode = 1;
 });
-
