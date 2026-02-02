@@ -1,0 +1,39 @@
+import { createWriteStream } from "node:fs";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { pipeline } from "node:stream/promises";
+
+export async function fetchTextCached(args: { url: string; cacheFilePath: string }): Promise<string> {
+  try {
+    return await fs.readFile(args.cacheFilePath, "utf-8");
+  } catch (err) {
+    if (!(err instanceof Error) || !("code" in err) || err.code !== "ENOENT") throw err;
+  }
+
+  const resp = await fetch(args.url);
+  if (!resp.ok) throw new Error(`Fetch failed (${resp.status}) for ${args.url}`);
+  const text = await resp.text();
+
+  await fs.mkdir(path.dirname(args.cacheFilePath), { recursive: true });
+  await fs.writeFile(args.cacheFilePath, text, "utf-8");
+  return text;
+}
+
+export async function downloadFileCached(args: { url: string; cacheFilePath: string }): Promise<string> {
+  try {
+    await fs.access(args.cacheFilePath);
+    return args.cacheFilePath;
+  } catch (err) {
+    if (!(err instanceof Error) || !("code" in err) || err.code !== "ENOENT") throw err;
+  }
+
+  const resp = await fetch(args.url);
+  if (!resp.ok) throw new Error(`Download failed (${resp.status}) for ${args.url}`);
+  if (!resp.body) throw new Error(`Download failed (no body) for ${args.url}`);
+
+  await fs.mkdir(path.dirname(args.cacheFilePath), { recursive: true });
+  await pipeline(resp.body, createWriteStream(args.cacheFilePath));
+
+  return args.cacheFilePath;
+}
+
