@@ -6,14 +6,30 @@ Compare living costs across selected cities/countries from **Jan 2015 → presen
 
 **Default view:** USD (using historical FX when applicable).
 
-## Current Coverage (v1)
-- **Locations:** Palo Alto (US), New York (US), Portland (US), Amsterdam (NL), Taipei (TW), Tokyo (JP)
-- **Items (v1):**
-  - CPI (All items) — official index (monthly where available)
-  - Housing buy (US cities) — Zillow ZHVI (observed)
-  - Housing rent (US cities) — Zillow ZORI (observed)
+## Current Coverage (v2)
 
-Non‑US “real price” series for housing/food/transport are not yet wired in; the UI will show “no data” for those selections until added.
+**Locations:** Palo Alto (US), New York (US), Portland (US), Amsterdam (NL), Taipei (TW), Tokyo (JP)
+
+**Items by Category:**
+
+| Category | Item | US | NL | JP | TW |
+|----------|------|----|----|----|----|
+| **Inflation** | CPI (All items) | ✓ | ✓ | ✓ | ✓* |
+| **Food** | Food & Beverages | ✓ | ✓ | — | — |
+| | Meat | ✓ | ✓ | — | — |
+| | Vegetables | ✓ | ✓ | — | — |
+| **Housing** | Home value (actual $) | ✓ | — | — | — |
+| | Rent (actual $) | ✓ | — | — | — |
+| | Housing Price Index | ✓ | ✓ | ✓ | — |
+| **Transport** | Transportation | ✓ | ✓ | — | — |
+| | Motor Fuel (Gas) | ✓ | ✓ | — | — |
+| | New & Used Vehicles | ✓ | — | — | — |
+| | Public Transit | ✓ | ✓ | — | — |
+| **Others** | Apparel | ✓ | ✓ | — | — |
+| | Utilities | ✓ | ✓ | — | — |
+| | Electronics | ✓ | — | — | — |
+
+*Taiwan CPI is annual (from IMF), not monthly.
 
 ## Getting Started
 
@@ -38,7 +54,10 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
 ## Data Sources
-- **FRED**: OECD CPI index series (US/NL/JP, monthly; index 2015=100)
+- **FRED (Federal Reserve Economic Data)**:
+  - OECD CPI index series (US/NL/JP, monthly; normalized to 2015=100)
+  - US BLS CPI component series (food, transport, housing, apparel, utilities)
+  - Eurostat HICP component series for Netherlands
 - **IMF DataMapper**: Taiwan inflation (annual; used to construct a 2015=100 index)
 - **Zillow Research public CSVs**:
   - City ZHVI (home values)

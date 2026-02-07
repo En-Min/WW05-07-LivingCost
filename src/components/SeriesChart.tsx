@@ -94,13 +94,13 @@ function mergeSeries(series: ChartSeries[]): Array<Record<string, string | numbe
   });
 }
 
-export function SeriesChart(props: { series: ChartSeries[]; yUnit?: string }) {
+export function SeriesChart(props: { series: ChartSeries[]; yUnit?: string; emptyMessage?: string }) {
   const data = mergeSeries(props.series);
 
   if (props.series.length === 0) {
     return (
       <div className="rounded-xl border border-black/10 bg-white p-6 text-sm text-zinc-600 dark:border-white/15 dark:bg-black dark:text-zinc-400">
-        No series selected (or no data for this selection).
+        {props.emptyMessage ?? "No series selected."}
       </div>
     );
   }
@@ -168,14 +168,14 @@ export function SeriesChart(props: { series: ChartSeries[]; yUnit?: string }) {
             <Legend
               wrapperStyle={{ paddingTop: 8 }}
               content={({ payload }) => {
-                const items = (payload ?? []) as Array<{ value?: unknown; color?: unknown }>;
+                const items = payload ?? [];
                 return (
                   <div className="flex flex-wrap gap-x-4 gap-y-2 px-2 text-xs text-zinc-600 dark:text-zinc-300">
                     {items.map((it) => (
                       <div key={String(it.value)} className="flex items-center gap-2">
                         <span
                           className="h-2 w-2 rounded-full"
-                          style={{ background: typeof it.color === "string" ? it.color : "#64748b" }}
+                          style={{ background: it.color ?? "#64748b" }}
                         />
                         <span className="max-w-[260px] truncate">{String(it.value)}</span>
                       </div>
